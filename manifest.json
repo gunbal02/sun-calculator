@@ -1,0 +1,50 @@
+{
+    "name": "태양계산기 - 연식 보정",
+    "short_name": "태양계산기",
+    "description": "구축 아파트 가격을 기준으로 신축 아파트의 적정 가치를 자동 계산하는 연식보정 계산기",
+    "start_url": "./index.html",
+    "scope": "./",
+    "id": "/price-correction-calculator/",
+    "display": "standalone",
+    "background_color": "#f4f5fa",
+    "theme_color": "#1a237e",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        },
+        {
+            "src": "icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "categories": [
+        "finance",
+        "utilities"
+    ],
+    "lang": "ko",
+    "dir": "ltr"
+}

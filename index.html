@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>태양계산기 - 연식 보정</title>
+    <meta name="description" content="구축 아파트 가격을 기준으로 신축 아파트의 적정 가치를 자동 계산">
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1a237e">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="태양계산기">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --navy: #1a237e;
+            --navy-light: #3949ab;
+            --navy-dark: #0d1453;
+            --navy-50: #e8eaf6;
+            --navy-100: #c5cae9;
+            --navy-200: #9fa8da;
+            --bg: #f4f5fa;
+            --white: #ffffff;
+            --card: #ffffff;
+            --sec-bg: #f8f9fc;
+            --text: #1a1a2e;
+            --sub: #5a5a7a;
+            --muted: #9a9ab0;
+            --border: #e4e6f0;
+            --focus: #3949ab;
+            --green: #0d904f;
+            --green-bg: #e8f5e9;
+            --red: #d32f2f;
+            --red-bg: #fce8e8;
+            --orange: #f57c00;
+            --shadow: 0 2px 8px rgba(26, 35, 126, 0.06);
+        }
+
+        body {
+            font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100dvh;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .shell {
+            max-width: 440px;
+            margin: 0 auto;
+            min-height: 100dvh;
+            background: var(--bg);
+        }
+
+        /* ── Header ── */
+        .hdr {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--navy);
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+        }
+
+        .hdr-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hdr-btn {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.12);
+            border: none;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+
+        .hdr-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .hdr h1 {
+            font-size: 16px;
+            font-weight: 700;
+            color: white;
+            letter-spacing: -0.3px;
+        }
+
+        /* ── Formula Banner ── */
+        .formula {
+            background: var(--navy);
+            padding: 10px 16px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .formula-box {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .formula-icon {
+            width: 32px;
+            height: 32px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .formula-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 0.5px;
+        }
+
+        .formula-text {
+            font-size: 12px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 1px;
+        }
+
+        /* ── Main ── */
+        .main {
+            padding: 14px 14px 90px;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .card-hdr {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--sec-bg);
+        }
+
+        .card-num {
+            width: 22px;
+            height: 22px;
+            background: var(--navy);
+            color: white;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .card-body {
+            padding: 14px 16px;
+        }
+
+        /* ── Form ── */
+        .fg {
+            margin-bottom: 12px;
+        }
+
+        .fg:last-child {
+            margin-bottom: 0;
+        }
+
+        .fl {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--sub);
+            margin-bottom: 5px;
+        }
+
+        .fr {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .iw {
+            position: relative;
+        }
+
+        .iw input {
+            width: 100%;
+            height: 42px;
+            padding: 0 12px;
+            background: var(--sec-bg);
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: inherit;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .iw input:focus {
+            border-color: var(--focus);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(57, 73, 171, 0.1);
+        }
+
+        .iw input::placeholder {
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .iw .u {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 500;
+            pointer-events: none;
+        }
+
+        .iw input.hu {
+            padding-right: 32px;
+        }
+
+        /* ── Coeff Grid ── */
+        .cg {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .cc {
+            padding: 12px 10px;
+            background: var(--sec-bg);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            text-align: center;
+            position: relative;
+            transition: all 0.25s;
+        }
+
+        .cc.on {
+            border-color: var(--navy);
+            background: var(--navy-50);
+            box-shadow: 0 0 0 3px rgba(26, 35, 126, 0.1);
+        }
+
+        .cc.on::after {
+            content: '✓';
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 18px;
+            height: 18px;
+            background: var(--navy);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .cc-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--sub);
+        }
+
+        .cc-val {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--navy);
+            margin-top: 4px;
+        }
+
+        .cc.on .cc-label {
+            color: var(--navy);
+        }
+
+        /* ── Calc Button ── */
+        .btn {
+            width: 100%;
+            height: 48px;
+            background: var(--navy);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            margin-bottom: 14px;
+        }
+
+        .btn:hover {
+            background: var(--navy-light);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* ── Result ── */
+        .result {
+            background: var(--card);
+            border-radius: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 16px rgba(26, 35, 126, 0.1);
+            border: 2px solid var(--navy);
+            overflow: hidden;
+            transition: opacity 0.3s, max-height 0.4s;
+        }
+
+        .result.hide {
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+            border: none;
+            margin: 0;
+        }
+
+        .result-top {
+            background: linear-gradient(135deg, var(--navy), var(--navy-light));
+            padding: 18px 16px;
+            text-align: center;
+        }
+
+        .result-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.75);
+            margin-bottom: 4px;
+        }
+
+        .result-value {
+            font-size: 34px;
+            font-weight: 900;
+            color: white;
+            letter-spacing: -1px;
+        }
+
+        .result-sub {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.55);
+            margin-top: 3px;
+        }
+
+        .result-body {
+            padding: 14px 16px;
+        }
+
+        /* ── 3-Coeff Result Grid ── */
+        .coeff-results {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .cr-item {
+            padding: 10px 8px;
+            background: var(--sec-bg);
+            border-radius: 10px;
+            border: 1.5px solid var(--border);
+            text-align: center;
+            transition: all 0.25s;
+        }
+
+        .cr-item.active {
+            border-color: var(--navy);
+            background: var(--navy-50);
+        }
+
+        .cr-coeff {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 2px;
+        }
+
+        .cr-val {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .cr-item.active .cr-coeff {
+            color: var(--navy);
+        }
+
+        .cr-item.active .cr-val {
+            color: var(--navy-dark);
+        }
+
+        /* ── Info Grid ── */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .ig-item {
+            padding: 12px;
+            background: var(--sec-bg);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .ig-label {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 3px;
+        }
+
+        .ig-val {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .ig-val.pos {
+            color: var(--green);
+        }
+
+        .ig-val.neg {
+            color: var(--red);
+        }
+
+        /* ── Margin Box ── */
+        .mb {
+            padding: 14px;
+            border-radius: 10px;
+            border: 1.5px solid;
+            text-align: center;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+
+        .mb.pos {
+            background: var(--green-bg);
+            border-color: rgba(13, 144, 79, 0.3);
+        }
+
+        .mb.neg {
+            background: var(--red-bg);
+            border-color: rgba(211, 47, 47, 0.3);
+        }
+
+        .mb.neu {
+            background: var(--sec-bg);
+            border-color: var(--border);
+        }
+
+        .mb-label {
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .mb-val {
+            font-size: 24px;
+            font-weight: 900;
+        }
+
+        .mb-desc {
+            font-size: 10px;
+            color: var(--sub);
+            margin-top: 3px;
+        }
+
+        .mb.pos .mb-label,
+        .mb.pos .mb-val {
+            color: var(--green);
+        }
+
+        .mb.neg .mb-label,
+        .mb.neg .mb-val {
+            color: var(--red);
+        }
+
+        .mb.neu .mb-label,
+        .mb.neu .mb-val {
+            color: var(--muted);
+        }
+
+        /* ── Note ── */
+        .note {
+            margin-top: 12px;
+            padding: 10px 12px;
+            background: #fffde7;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-radius: 8px;
+            font-size: 10px;
+            color: var(--sub);
+            line-height: 1.5;
+        }
+
+        /* ── Detail Toggle ── */
+        .dtoggle {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 10px 14px;
+            margin-top: 10px;
+            background: var(--sec-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--sub);
+            width: 100%;
+            text-align: left;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .dtoggle:hover {
+            background: var(--navy-50);
+            color: var(--navy);
+        }
+
+        .dtoggle .arr {
+            transition: transform 0.3s;
+            font-size: 9px;
+        }
+
+        .dtoggle.open .arr {
+            transform: rotate(90deg);
+        }
+
+        .dcontent {
+            display: none;
+            margin-top: 8px;
+        }
+
+        .dcontent.open {
+            display: block;
+        }
+
+        .ds {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 11px;
+        }
+
+        .ds:last-child {
+            border-bottom: none;
+        }
+
+        .ds-n {
+            width: 20px;
+            height: 20px;
+            background: var(--navy-50);
+            color: var(--navy);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .ds-t {
+            color: var(--sub);
+            line-height: 1.5;
+            flex: 1;
+        }
+
+        .ds-t .hl {
+            color: var(--navy);
+            font-weight: 700;
+        }
+
+        .ds-t .vl {
+            color: var(--text);
+            font-weight: 800;
+        }
+
+        /* ── Footer ── */
+        .foot {
+            text-align: center;
+            padding: 16px;
+            font-size: 10px;
+            color: var(--muted);
+        }
+
+        /* ── Bottom Nav ── */
+        .bnav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 440px;
+            background: white;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 6px 0;
+            padding-bottom: max(6px, env(safe-area-inset-bottom));
+            z-index: 100;
+        }
+
+        .ni {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 4px 14px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            color: var(--muted);
+            font-family: inherit;
+        }
+
+        .ni.on {
+            color: var(--navy);
+        }
+
+        .ni-icon {
+            font-size: 18px;
+        }
+
+        .ni-label {
+            font-size: 9px;
+            font-weight: 600;
+        }
+
+        /* ── Modal ── */
+        .modal-bg {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-bg.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 16px;
+            max-width: 360px;
+            width: 100%;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+
+        .modal-bg.show .modal {
+            transform: translateY(0);
+        }
+
+        .modal h2 {
+            font-size: 16px;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .modal p {
+            font-size: 12px;
+            color: var(--sub);
+            line-height: 1.7;
+            margin-bottom: 14px;
+        }
+
+        .modal p strong {
+            color: var(--navy);
+        }
+
+        .modal button {
+            width: 100%;
+            height: 40px;
+            background: var(--navy);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        /* ── Misc ── */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        @media (max-width: 440px) {
+            .shell {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="shell">
+        <header class="hdr">
+            <div class="hdr-left">
+                <button class="hdr-btn">←</button>
+                <h1>태양계산기 - 연식 보정</h1>
+            </div>
+            <button class="hdr-btn" id="infoBtn">ⓘ</button>
+        </header>
+
+        <div class="formula">
+            <div class="formula-box">
+                <div class="formula-icon">📐</div>
+                <div>
+                    <div class="formula-label">연식 보정 공식</div>
+                    <div class="formula-text">구축 가격 × {1 + (계수 × 연식차이)}</div>
+                </div>
+            </div>
+        </div>
+
+        <main class="main">
+            <!-- 1. 기존 단지 (구축) -->
+            <div class="card">
+                <div class="card-hdr">
+                    <div class="card-num">1</div>
+                    <div class="card-title">기존 단지 (구축)</div>
+                </div>
+                <div class="card-body">
+                    <div class="fg">
+                        <div class="fl">단지명</div>
+                        <div class="iw">
+                            <input type="text" id="baseName" placeholder="예: 래미안 1단지">
+                        </div>
+                    </div>
+                    <div class="fg">
+                        <div class="fr">
+                            <div>
+                                <div class="fl">매매가 (억)</div>
+                                <div class="iw">
+                                    <input type="number" id="basePrice" placeholder="9.3" class="hu" step="0.01">
+                                    <span class="u">억</span>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="fl">연식 (준공년도)</div>
+                                <div class="iw">
+                                    <input type="number" id="baseYear" placeholder="2004" class="hu" min="1970"
+                                        max="2035">
+                                    <span class="u">년</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 비교 단지 (신축) -->
+            <div class="card">
+                <div class="card-hdr">
+                    <div class="card-num">2</div>
+                    <div class="card-title">비교 단지 (신축)</div>
+                </div>
+                <div class="card-body">
+                    <div class="fg">
+                        <div class="fl">단지명</div>
+                        <div class="iw">
+                            <input type="text" id="targetName" placeholder="예: 래미안 9단지">
+                        </div>
+                    </div>
+                    <div class="fg">
+                        <div class="fr">
+                            <div>
+                                <div class="fl">연식 (준공년도)</div>
+                                <div class="iw">
+                                    <input type="number" id="targetYear" placeholder="2011" class="hu" min="1970"
+                                        max="2040">
+                                    <span class="u">년</span>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="fl">현재 매매가 (선택)</div>
+                                <div class="iw">
+                                    <input type="number" id="targetPrice" placeholder="안전마진용" class="hu" step="0.01">
+                                    <span class="u">억</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 계수 선택 -->
+            <div class="card">
+                <div class="card-hdr">
+                    <div class="card-num">3</div>
+                    <div class="card-title">연식 보정 계수 선택</div>
+                </div>
+                <div class="card-body">
+                    <div class="cg" id="coeffGrid">
+                        <div class="cc" data-coeff="0.033" data-range="new">
+                            <div class="cc-label">신축 (0~6년)</div>
+                            <div class="cc-val">0.033</div>
+                        </div>
+                        <div class="cc" data-coeff="0.030" data-range="semi">
+                            <div class="cc-label">준신축 (7~12년)</div>
+                            <div class="cc-val">0.030</div>
+                        </div>
+                        <div class="cc" data-coeff="0.027" data-range="mid">
+                            <div class="cc-label">기축 (13~20년)</div>
+                            <div class="cc-val">0.027</div>
+                        </div>
+                        <div class="cc" data-coeff="0.022" data-range="old">
+                            <div class="cc-label">구축 (21~29년)</div>
+                            <div class="cc-val">0.022</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calc Button -->
+            <button class="btn" id="calcBtn">📊 가치 계산하기</button>
+
+            <!-- Result -->
+            <div class="result hide" id="resultSection">
+                <div class="result-top">
+                    <div class="result-label" id="rLabel">비교 단지 적정 가치</div>
+                    <div class="result-value" id="rValue">-</div>
+                    <div class="result-sub" id="rSub">-</div>
+                </div>
+                <div class="result-body">
+                    <!-- 3 Coefficient Results -->
+                    <div style="font-size:11px; font-weight:700; color:var(--sub); margin-bottom:6px;">계수별 적정 가치</div>
+                    <div class="coeff-results" id="coeffResults">
+                        <div class="cr-item" id="cr022">
+                            <div class="cr-coeff">0.022</div>
+                            <div class="cr-val" id="crVal022">-</div>
+                        </div>
+                        <div class="cr-item" id="cr027">
+                            <div class="cr-coeff">0.027</div>
+                            <div class="cr-val" id="crVal027">-</div>
+                        </div>
+                        <div class="cr-item" id="cr030">
+                            <div class="cr-coeff">0.030</div>
+                            <div class="cr-val" id="crVal030">-</div>
+                        </div>
+                        <div class="cr-item" id="cr033">
+                            <div class="cr-coeff">0.033</div>
+                            <div class="cr-val" id="crVal033">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Info Grid -->
+                    <div class="info-grid">
+                        <div class="ig-item">
+                            <div class="ig-label">예상 안전마진</div>
+                            <div class="ig-val" id="rMargin">-</div>
+                        </div>
+                        <div class="ig-item">
+                            <div class="ig-label">연식 차이</div>
+                            <div class="ig-val" id="rYearDiff">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Margin Box (only if target price entered) -->
+                    <div class="mb neu" id="marginBox" style="display:none;">
+                        <div class="mb-label">안전마진</div>
+                        <div class="mb-val" id="mbVal">-</div>
+                        <div class="mb-desc" id="mbDesc">-</div>
+                    </div>
+
+                    <!-- Detail Steps -->
+                    <button class="dtoggle" id="stepsToggle">
+                        <span class="arr">▶</span> 계산 과정 상세보기
+                    </button>
+                    <div class="dcontent" id="stepsContent"></div>
+
+                    <div class="note">
+                        ※ 이 결과는 당부 아카데미 연식보정 공식에 의한 추정값이며, 실거래가와 차이가 있을 수 있습니다.
+                    </div>
+                </div>
+            </div>
+
+            <div class="foot">기준: 당부 아카데미 연식보정 공식 · 투자 참고용</div>
+        </main>
+
+        <nav class="bnav">
+            <button class="ni"><span class="ni-icon">🏠</span><span class="ni-label">홈</span></button>
+            <button class="ni on"><span class="ni-icon">🧮</span><span class="ni-label">계산기</span></button>
+            <button class="ni"><span class="ni-icon">📋</span><span class="ni-label">히스토리</span></button>
+            <button class="ni"><span class="ni-icon">👤</span><span class="ni-label">MY</span></button>
+        </nav>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-bg" id="modal">
+        <div class="modal">
+            <h2>연식보정 계산기 안내</h2>
+            <p>
+                <strong>📌 공식 (스프레드시트 기준):</strong><br>
+                적정가치 = 기준 매매가 × {1 + (계수 × 연식차이)}<br><br>
+                <strong>📌 계수 기준:</strong><br>
+                • 신축 (0~6년): 0.033<br>
+                • 준신축 (7~12년): 0.030<br>
+                • 기축 (13~20년): 0.027<br>
+                • 구축 (21~29년): 0.022<br><br>
+                <strong>📌 연식 차이:</strong><br>
+                기준 준공년도와 비교 준공년도의 차이<br><br>
+                <strong>📌 예시:</strong><br>
+                래미안1단지 9.3억(22년차) → 래미안9단지(15년차)<br>
+                연식차이 7년, 계수 0.033 적용 시:<br>
+                9.3 × {1+(0.033×7)} = <strong>11.45억</strong>
+            </p>
+            <button id="modalClose">확인</button>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+
+        // ── Format ──
+        function fE(v) {
+            if (v === 0) return '0원';
+            const abs = Math.abs(v), sign = v < 0 ? '-' : '';
+            const e = Math.floor(abs);
+            const m = Math.round((abs - e) * 10000);
+            if (e > 0 && m > 0) return `${sign}${e}억 ${m.toLocaleString()}만원`;
+            if (e > 0) return `${sign}${e}억원`;
+            return `${sign}${m.toLocaleString()}만원`;
+        }
+        function fS(v) { return `${v >= 0 ? '+' : ''}${v.toFixed(1)}억`; }
+
+        // ── Coefficient ──
+        function getCoeff(age) {
+            if (age <= 6) return { c: 0.033, label: '신축', range: 'new' };
+            if (age <= 12) return { c: 0.030, label: '준신축', range: 'semi' };
+            if (age <= 20) return { c: 0.027, label: '기축', range: 'mid' };
+            return { c: 0.022, label: '구축', range: 'old' };
+        }
+
+        let selectedCoeff = null;
+
+        function highlightCoeff(range) {
+            document.querySelectorAll('.cc').forEach(c => c.classList.toggle('on', c.dataset.range === range));
+        }
+
+        // Manual click
+        document.querySelectorAll('.cc').forEach(card => {
+            card.addEventListener('click', () => {
+                selectedCoeff = parseFloat(card.dataset.coeff);
+                highlightCoeff(card.dataset.range);
+                // Auto-recalc if result is already visible
+                if (!$('resultSection').classList.contains('hide')) calculate();
+            });
+        });
+
+        // Auto-detect on target year input
+        $('targetYear').addEventListener('input', function () {
+            const y = parseInt(this.value);
+            if (!y || y < 1970) { highlightCoeff(null); selectedCoeff = null; return; }
+            const age = new Date().getFullYear() - y;
+            const info = getCoeff(age);
+            highlightCoeff(info.range);
+            selectedCoeff = null; // use auto
+        });
+
+        // ── Calc Button ──
+        $('calcBtn').addEventListener('click', calculate);
+
+        // Auto-recalc on input if result is already shown
+        ['basePrice', 'baseYear', 'targetYear', 'targetPrice'].forEach(id => {
+            $(id).addEventListener('input', () => {
+                if (!$('resultSection').classList.contains('hide')) calculate();
+            });
+        });
+
+        function calculate() {
+            const basePrice = parseFloat($('basePrice').value);
+            const baseYear = parseInt($('baseYear').value);
+            const targetYear = parseInt($('targetYear').value);
+
+            if (!basePrice || !baseYear || !targetYear) {
+                alert('기준 매매가, 기준 준공년도, 비교 준공년도를 모두 입력해주세요.');
+                return;
+            }
+
+            const now = new Date().getFullYear();
+            const baseAge = now - baseYear;
+            const targetAge = now - targetYear;
+            const yearDiff = Math.abs(baseYear - targetYear);
+
+            // ★ 스프레드시트 공식 그대로: 기준가 × {1 + (계수 × 연식차이)}
+            const coeffInfo = getCoeff(targetAge);
+            const mainCoeff = selectedCoeff !== null ? selectedCoeff : coeffInfo.c;
+
+            // 4개 계수별 결과 계산
+            const v022 = basePrice * (1 + 0.022 * yearDiff);
+            const v027 = basePrice * (1 + 0.027 * yearDiff);
+            const v030 = basePrice * (1 + 0.030 * yearDiff);
+            const v033 = basePrice * (1 + 0.033 * yearDiff);
+            const mainValue = basePrice * (1 + mainCoeff * yearDiff);
+
+            // Show result
+            $('resultSection').classList.remove('hide');
+
+            const tN = $('targetName').value || '비교 단지';
+            const bN = $('baseName').value || '기준 단지';
+
+            $('rLabel').textContent = `${tN} 적정 가치`;
+            $('rValue').textContent = fE(mainValue);
+            $('rSub').textContent = `${bN}(${baseAge}년차) → ${tN}(${targetAge >= 0 ? targetAge + '년차' : '입주 전'})`;
+
+            // 4 coeff results
+            $('crVal022').textContent = fE(v022);
+            $('crVal027').textContent = fE(v027);
+            $('crVal030').textContent = fE(v030);
+            $('crVal033').textContent = fE(v033);
+
+            // Highlight active coeff
+            ['cr022', 'cr027', 'cr030', 'cr033'].forEach(id => $(id).classList.remove('active'));
+            if (mainCoeff === 0.022) $('cr022').classList.add('active');
+            else if (mainCoeff === 0.033) $('cr033').classList.add('active');
+            else if (mainCoeff === 0.030) $('cr030').classList.add('active');
+            else $('cr027').classList.add('active');
+
+            $('rYearDiff').textContent = `${yearDiff}년`;
+
+            // Safety margin
+            const targetPrice = parseFloat($('targetPrice').value) || 0;
+            if (targetPrice > 0) {
+                const margin = mainValue - targetPrice;
+                $('rMargin').textContent = fS(margin);
+                $('rMargin').className = 'ig-val' + (margin > 0 ? ' pos' : margin < 0 ? ' neg' : '');
+
+                const box = $('marginBox');
+                box.style.display = 'block';
+                box.classList.remove('pos', 'neg', 'neu');
+                $('mbVal').textContent = fE(margin);
+                if (margin > 0) {
+                    box.classList.add('pos');
+                    $('mbDesc').textContent = '✅ 적정 가치 대비 저평가 → 매수 유리';
+                } else if (margin < 0) {
+                    box.classList.add('neg');
+                    $('mbDesc').textContent = '⚠️ 적정 가치 대비 고평가 → 매수 신중';
+                } else {
+                    box.classList.add('neu');
+                    $('mbDesc').textContent = '적정 가치와 동일';
+                }
+            } else {
+                $('rMargin').textContent = '-';
+                $('rMargin').className = 'ig-val';
+                $('marginBox').style.display = 'none';
+            }
+
+            // Build steps
+            buildSteps(bN, tN, basePrice, baseAge, targetAge, yearDiff, mainCoeff, coeffInfo.label, mainValue, targetPrice);
+        }
+
+        function buildSteps(bN, tN, bp, bAge, tAge, yd, coeff, cLabel, fv, tp) {
+            const s = (n, t) => `<div class="ds"><span class="ds-n">${n}</span><div class="ds-t">${t}</div></div>`;
+            const mul = (1 + coeff * yd);
+            let h = '', n = 1;
+
+            h += s(n++, `기준가: <span class="vl">${bN}</span> 시세 = <span class="hl">${fE(bp)}</span>`);
+            h += s(n++, `연식 차이: ${bAge}년차 - ${tAge >= 0 ? tAge : 0}년차 = <span class="hl">${yd}년</span>`);
+            h += s(n++, `적용 계수: ${cLabel}(${tAge >= 0 ? tAge + '년차' : '입주 전'}) → <span class="hl">${coeff}</span>`);
+            h += s(n++, `승수: 1 + (${coeff} × ${yd}) = <span class="hl">×${mul.toFixed(4)}</span>`);
+            h += s(n++, `<strong>적정 가치 = ${fE(bp)} × ${mul.toFixed(4)} = <span class="vl">${fE(fv)}</span></strong>`);
+
+            h += s(n++, `<span style="color:var(--muted)">━━ 계수별 비교 ━━</span>`);
+            h += s(n++, `0.022(구축): ${fE(bp)} × ${(1 + 0.022 * yd).toFixed(4)} = <span class="hl">${fE(bp * (1 + 0.022 * yd))}</span>`);
+            h += s(n++, `0.027(기축): ${fE(bp)} × ${(1 + 0.027 * yd).toFixed(4)} = <span class="hl">${fE(bp * (1 + 0.027 * yd))}</span>`);
+            h += s(n++, `0.030(준신축): ${fE(bp)} × ${(1 + 0.030 * yd).toFixed(4)} = <span class="hl">${fE(bp * (1 + 0.030 * yd))}</span>`);
+            h += s(n++, `0.033(신축): ${fE(bp)} × ${(1 + 0.033 * yd).toFixed(4)} = <span class="hl">${fE(bp * (1 + 0.033 * yd))}</span>`);
+
+            if (tp > 0) {
+                const margin = fv - tp;
+                h += s(n++, `안전마진: ${fE(fv)} - ${fE(tp)} = <span class="vl">${fE(margin)}</span>`);
+            }
+
+            $('stepsContent').innerHTML = h;
+        }
+
+        // ── Toggles ──
+        $('stepsToggle').addEventListener('click', function () {
+            this.classList.toggle('open');
+            $('stepsContent').classList.toggle('open');
+        });
+
+        // ── Modal ──
+        $('infoBtn').addEventListener('click', () => $('modal').classList.add('show'));
+        $('modalClose').addEventListener('click', () => $('modal').classList.remove('show'));
+        $('modal').addEventListener('click', e => { if (e.target === $('modal')) $('modal').classList.remove('show'); });
+    </script>
+
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+                .then(reg => {
+                    console.log('SW registered:', reg.scope);
+                    // 자동 업데이트 감지
+                    reg.addEventListener('updatefound', () => {
+                        const newWorker = reg.installing;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'activated') {
+                                console.log('새 버전이 설치되었습니다.');
+                            }
+                        });
+                    });
+                })
+                .catch(err => console.error('SW registration failed:', err));
+        }
+
+        // ── 오프라인 감지 ──
+        function showOfflineBanner(show) {
+            let banner = document.getElementById('offlineBanner');
+            if (show && !banner) {
+                banner = document.createElement('div');
+                banner.id = 'offlineBanner';
+                banner.innerHTML = `
+                    <div style="position:fixed;top:52px;left:50%;transform:translateX(-50%);
+                        width:calc(100% - 28px);max-width:412px;background:#f57c00;color:white;
+                        border-radius:10px;padding:10px 14px;display:flex;align-items:center;
+                        gap:8px;box-shadow:0 4px 12px rgba(245,124,0,0.3);
+                        z-index:200;font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:600;">
+                        <span>📡</span> 오프라인 모드 — 캐시된 데이터를 사용 중입니다
+                    </div>
+                `;
+                document.body.appendChild(banner);
+            } else if (!show && banner) {
+                banner.remove();
+            }
+        }
+        window.addEventListener('offline', () => showOfflineBanner(true));
+        window.addEventListener('online', () => showOfflineBanner(false));
+        if (!navigator.onLine) showOfflineBanner(true);
+
+        // ── PWA Install Prompt ──
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const banner = document.createElement('div');
+            banner.id = 'installBanner';
+            banner.innerHTML = `
+                <div style="position:fixed;bottom:56px;left:50%;transform:translateX(-50%);
+                    width:calc(100% - 28px);max-width:412px;background:#1a237e;color:white;
+                    border-radius:12px;padding:14px 16px;display:flex;align-items:center;
+                    justify-content:space-between;box-shadow:0 4px 20px rgba(26,35,126,0.3);
+                    z-index:200;font-family:'Noto Sans KR',sans-serif;">
+                    <div>
+                        <div style="font-size:13px;font-weight:700;">📱 앱으로 설치하기</div>
+                        <div style="font-size:10px;opacity:0.7;margin-top:2px;">바탕화면에 추가하여 빠르게 사용</div>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button onclick="installPWA()" style="background:white;color:#1a237e;border:none;
+                            border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700;
+                            cursor:pointer;font-family:inherit;">설치</button>
+                        <button onclick="this.closest('#installBanner').remove()" style="background:rgba(255,255,255,0.15);
+                            color:white;border:none;border-radius:8px;padding:8px 10px;
+                            font-size:12px;cursor:pointer;">✕</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(banner);
+        });
+
+        // iOS Safari: 수동 설치 안내
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+        if (isIOS && !isStandalone) {
+            setTimeout(() => {
+                const iosBanner = document.createElement('div');
+                iosBanner.id = 'iosBanner';
+                iosBanner.innerHTML = `
+                    <div style="position:fixed;bottom:56px;left:50%;transform:translateX(-50%);
+                        width:calc(100% - 28px);max-width:412px;background:#1a237e;color:white;
+                        border-radius:12px;padding:14px 16px;box-shadow:0 4px 20px rgba(26,35,126,0.3);
+                        z-index:200;font-family:'Noto Sans KR',sans-serif;">
+                        <div style="display:flex;justify-content:space-between;align-items:start;">
+                            <div>
+                                <div style="font-size:13px;font-weight:700;">📱 앱으로 설치하기</div>
+                                <div style="font-size:11px;opacity:0.85;margin-top:6px;line-height:1.5;">
+                                    Safari 하단의 <span style="font-size:16px;vertical-align:middle;">⎙</span> 공유 버튼을 누른 후<br>
+                                    <strong>"홈 화면에 추가"</strong>를 선택하세요
+                                </div>
+                            </div>
+                            <button onclick="this.closest('#iosBanner').remove();localStorage.setItem('iosInstallDismissed','1')" 
+                                style="background:rgba(255,255,255,0.15);color:white;border:none;
+                                border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;flex-shrink:0;">✕</button>
+                        </div>
+                    </div>
+                `;
+                if (!localStorage.getItem('iosInstallDismissed')) {
+                    document.body.appendChild(iosBanner);
+                }
+            }, 2000);
+        }
+
+        function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(result => {
+                    if (result.outcome === 'accepted') console.log('PWA installed');
+                    const b = document.getElementById('installBanner');
+                    if (b) b.remove();
+                    deferredPrompt = null;
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>
